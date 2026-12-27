@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iron Quest</title>
+<meta name="claude:search" content="Iron Quest is a dark, game-style dumbbell workout tracker with two alternating full-body workouts. You log weight and reps, tick off sets, and earn XP and levels, with an asteroid mining idle game and trophies.">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1020;--card:#191a30;--soft:#242641;--line:#2e3050;--text:#f4f3ff;--dim:#9c9dbd;--gold:#ffd166;--hp:#5eead4;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.55 Outfit,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:28px 18px}
+h1{margin:0;font-size:2rem;font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.1rem;font-weight:600;margin:0}
+p{margin:4px 0;color:var(--dim)}
+.bar{height:6px;background:var(--soft);border-radius:9px;margin:10px 0;display:flex;overflow:hidden}
+.bar i{background:var(--hp);border-radius:9px;transition:width .3s}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+select,input,button{font:inherit;background:var(--soft);color:var(--text);border:0;border-radius:10px;padding:6px 14px;min-height:42px}
+input{width:76px;text-align:center;padding:6px}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:var(--hp);color:var(--bg)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#pick{background:var(--card);border-radius:14px;padding:4px;margin:20px 0 6px}
+#pick button{flex:1;background:none}
+#pick button[aria-pressed=true]{background:var(--soft);color:var(--text)}
+#boss{background:var(--card);border-radius:18px;padding:16px;margin:16px 0}
+#boss .bar i{background:var(--gold)}
+.quest{background:var(--card);border-radius:18px;padding:18px;margin:12px 0;display:grid;grid-template-columns:1fr 84px;column-gap:12px;align-content:start}
+.quest>*{grid-column:1/-1}
+.quest>h2,.quest>p,.quest>.load{grid-column:1}
+.quest>svg{grid-column:2;grid-row:1/4;width:84px;height:84px;background:var(--bg);border-radius:14px;fill:none;stroke:var(--text);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.quest.hide{display:none}
+.quest .row>span{flex:1;color:var(--dim)}
+#finish{width:100%;background:var(--gold);color:var(--bg);padding:14px;margin:8px 0}
+.badge{background:var(--card);border-radius:99px;padding:5px 12px;color:var(--dim);font-size:.85rem}
+.badge.won{background:var(--gold);color:var(--bg)}
+#log details{background:var(--card);border-radius:12px;padding:10px 14px;margin-top:8px}
+#log i{display:block;height:4px;border-radius:9px;background:var(--hp);margin-top:4px}
+#clear{background:none;color:var(--dim);margin:12px auto 0}
+#timer{position:sticky;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));justify-content:center}
+#clock{font-size:1.5rem;font-weight:600;min-width:4ch;color:var(--hp)}
+#ore{font-size:2.4rem;font-weight:700;color:var(--gold)}
+button:disabled{opacity:.4;cursor:default}
+#blast{position:fixed;left:0;right:0;top:40%;text-align:center;font-size:3.2rem;font-weight:700;color:var(--gold);text-shadow:0 2px 12px #000;pointer-events:none;opacity:0;z-index:20}
+#blast.go{animation:pop 1.2s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.2)}70%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
+#arena{width:100%;max-width:440px;text-align:center}
+#game{width:100%;display:block;border-radius:14px;background:#090a16;touch-action:manipulation;cursor:crosshair}
+#shop button{display:block;width:100%;margin-top:6px;text-align:left}
+#shop button[hidden]{display:none}
+#vault{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#vault div{background:var(--card);border:2px solid;border-radius:12px;padding:6px 2px;text-align:center;font-size:.7rem;color:var(--dim)}
+#vault b{display:block;font-size:1.6rem}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--bg);display:flex;align-items:center;gap:12px;padding:10px 18px;max-width:520px;margin:auto}
+header h1{flex:1;font-size:1.4rem}
+nav{position:absolute;top:100%;left:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 30px #0008}
+nav button{display:block;width:200px;text-align:left;margin:4px 0}
+nav[hidden],#timer[hidden]{display:none}
+main{padding-top:8px}
+#clock{width:100%;text-align:center;font-size:1.3rem;line-height:1.1}
+#timer.on #clock{font-size:4.5rem;font-weight:700}
+#timer.ring{animation:ring .5s 4}
+@keyframes ring{50%{background:var(--hp)}}
+#shop i,#drone{font-style:normal}
+#shop i{font-size:1.6rem;margin-right:10px;vertical-align:middle}
+#vault div{cursor:pointer}
+.quest{margin:8px 0;padding:14px 16px}
+.quest>h2{grid-column:1/-1;display:flex;justify-content:space-between;cursor:pointer}
+.quest>h2 span{color:var(--dim);font-weight:400}
+.quest>svg{grid-row:2/4}
+.quest.shut>*:not(h2){display:none!important}
+.quest.full>h2,.quest.full>h2 span{color:var(--hp)}
+.quest .row button{min-width:96px}
+#shop button{display:flex;align-items:center;gap:10px;padding:12px 14px;line-height:1.3}
+#shop span{flex:1}
+#shop small{color:var(--dim);font-weight:400}
+#shop .d{display:block}
+#shop b{color:var(--gold)}
+#drone{width:100%}
+button{transition:transform .08s,background .2s}
+button:active:not(:disabled){transform:scale(.96)}
+header{border-bottom:1px solid var(--line)}
+#burger{background:none;font-size:1.4rem;padding:4px 8px}
+#hore{border-radius:99px;color:var(--gold);min-height:36px}
+nav button{background:none}
+nav button[aria-current=true]{background:var(--soft);color:var(--hp)}
+main>div:not([hidden]){animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.quest,#boss{border:1px solid var(--line)}
+.quest.full{border-color:var(--hp)}
+.quest .row:not(.load){display:grid;grid-template-columns:1fr 76px 96px}
+.quest button[aria-pressed=true]::before{content:"✓ "}
+#finish{font-size:1.05rem;border-radius:14px}
+#boss{text-align:center}
+#shop button{text-align:left;border:1px solid var(--line);background:var(--card)}
+#badges{display:grid;grid-template-columns:1fr 1fr}
+.badge{border-radius:14px;padding:12px;text-align:center}
+#clear{color:#ff8a9a}
+#timer{gap:8px;box-shadow:0 -8px 24px #0006}
+#timer:not(.on):not(.go) :is(#clock,.bar),#timer:not(.on) [data-t="0"]{display:none}
+#timer:not(.on)::before{content:"Rest";color:var(--dim);font-weight:600}
+#timer [data-t]{min-width:56px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#weigh[hidden]{display:none}
+#weigh{background:var(--card);border:1px solid var(--hp);border-radius:16px;padding:12px}
+#bw{width:100px}
+.tile{display:flex;align-items:center;gap:16px;width:100%;margin:10px 0;padding:18px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;font-size:1.25rem}
+.tile i{font-style:normal;font-size:2rem}
+.tile small{display:block;font-size:.85rem;font-weight:400;color:var(--dim)}
+.tile:first-of-type{border-color:var(--gold);padding:28px 18px}
+.logo{display:block;width:100%;max-width:300px;margin:4px auto 8px}
+.logo .float{animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+#gohome{background:none;padding:4px 8px}
+#timer{gap:6px;padding-left:10px;padding-right:10px}
+#timer button{padding:6px 10px}
+#timer [data-t]{min-width:48px}
+#ore{font-size:3.4rem;line-height:1.1}
+#ore::after{content:" ore";font-size:1.1rem;color:var(--dim);font-weight:400}
+.ast{display:flex;justify-content:space-between;color:var(--dim);font-size:.85rem;margin-top:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 16px}
+.stats p{margin:0;background:var(--soft);border-radius:12px;padding:10px 4px;font-size:.8rem}
+.stats b{display:block;color:var(--text);font-size:1.2rem}
+#shop{display:flex;flex-direction:column;gap:8px}
+#shop button{margin:0;width:100%;opacity:1!important;background:linear-gradient(90deg,var(--soft) var(--have,0%),var(--card) var(--have,0%))}
+#shop button:not(:disabled){border-color:var(--gold)}
+#shop button:disabled b{color:var(--dim)}
+#shop button[hidden]{display:none}
+#drone{order:9}
+#warp{width:100%;margin-top:8px}
+#warp[hidden]{display:none}
+#timer [data-t]{flex:1;min-width:0;padding:6px 0}
+#timer:not(.on)::before{content:none}
+#toggle{white-space:nowrap}
+/* ore currency icon */
+#ore::before,#hore::before,#shop b.cash::before,#t-Mine::before{content:"";display:inline-block;width:.9em;height:.9em;margin-right:.25em;vertical-align:-.1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffd166' stroke='%23c9801f' stroke-width='2' stroke-linejoin='round' d='M12 2l9 5v10l-9 5-9-5V7z'/%3E%3Cpath fill='%23fff3c4' d='M12 6l4 6-4 6-4-6z'/%3E%3C/svg%3E") center/contain no-repeat}
+#ore::before{width:.7em;height:.7em;vertical-align:0}
+#shop b{white-space:nowrap}
+#back{display:none}
+#timer.away.on #back,#timer.away.go #back{display:block;width:100%;background:var(--gold);color:var(--bg);font-weight:700;min-height:48px}
+#pick small{display:block;font-size:.72rem;font-weight:400;color:var(--dim);pointer-events:none}
+#timer{position:fixed;left:0;right:0;bottom:0;z-index:12;max-height:85vh;overflow-y:auto}
+</style>
+</head>
+<body>
+<header><button id="burger" aria-label="Menu" aria-expanded="false">☰</button><h1 id="title">Workout</h1><button id="gohome" aria-label="Main menu" hidden>🏠</button><button id="hore" aria-label="Open mine"></button><nav id="menu" hidden></nav></header>
+<main>
+<p id="banner" style="color:var(--gold)" hidden>TEST MODE. Nothing here changes your real workouts.</p>
+<div id="weigh" class="row" hidden><p style="width:100%">Workout saved. Add your body weight? (optional)</p><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="lb" aria-label="Body weight in pounds"><button id="bwsave">Log weight</button><button id="bwskip">Skip</button></div>
+<p id="level"></p>
+<div class="bar"><i id="xp"></i></div>
+<div class="row" id="pick"><button data-d="A">Titan Forge<small>Legs, chest, back, core</small></button><button data-d="B">Comet Strike<small>Legs, shoulders, back, arms</small></button></div>
+<p id="name"></p>
+<details><summary>How to train</summary><p>Warm up 5 minutes: jumping jacks, arm circles, 10 squats. Weeks 1–2, stop with about 3 reps left, then 2. Rest 60–90 seconds. Weight is per dumbbell, plates only.</p></details>
+<div id="boss"><div id="ore"></div><div class="ast"><span id="rock"></span><span id="mined"></span></div><div class="bar"><i id="hp"></i></div><div class="stats"><p><b id="mult"></b>bonus per set</p><p><b id="rate"></b><span id="fuelleft"></span></p></div><div id="shop"><button id="drone"></button></div><button id="warp"></button></div>
+<div id="blast" aria-hidden="true"></div>
+<div id="list"></div>
+<button id="finish">Finish workout</button>
+<p id="msg" role="status"></p>
+<h2>Relic vault</h2><p id="relicinfo"></p><div id="vault"></div>
+<h2 style="margin-top:28px">Trophies</h2><div class="row" id="badges"></div>
+<h2 style="margin-top:28px">Body weight</h2><div id="chart"></div>
+<h2 style="margin-top:28px">Battle log</h2><div id="log"></div>
+<h2 style="margin-top:28px">Manage</h2>
+<div class="row"><button id="test"></button><button id="give">+5 cores, +100K ore</button></div>
+<div class="row"><button id="greset">Reset game only</button><button id="vib">Test vibration</button><button id="vibtoggle"></button></div>
+<p id="vibmsg" role="status"></p>
+<p id="cloud" role="status">Checking online backup…</p>
+<div class="row"><button id="clear">Reset all progress</button></div>
+</main>
+<div class="row" id="timer"><button id="back">🏋️ Back to workout</button><div id="arena" hidden><canvas id="game" width="440" height="200" role="img" aria-label="Core cracking game: tap when the marker is in the green zone"></canvas><p id="bonus"></p></div>
+<button id="toggle">Hide game</button><span id="clock" role="timer">Rest</span><div class="bar" style="width:100%;margin:0"><i id="rfill"></i></div><button data-t="30">30s</button><button data-t="60">60s</button><button data-t="90">90s</button><button data-t="120">2m</button><button data-t="0">Stop</button></div>
+<script>
+const NAMES={A:"Titan Forge",B:"Comet Strike"};
+const plans={A:["Goblet squat","Floor press","One-arm row","Romanian deadlift","Plank"],
+B:["Reverse lunge","Overhead press","Bent-over row","Push-up","Curl","Overhead triceps extension"]};
+// sets, low, high, starting lb (null = bodyweight)
+const spec={"Goblet squat":[3,10,12,30],"Floor press":[3,10,12,20],"One-arm row":[3,10,12,30],"Romanian deadlift":[3,10,12,20],"Plank":[3,30,60,null],"Reverse lunge":[3,8,10,20],"Overhead press":[3,10,12,10],"Bent-over row":[3,10,12,20],"Push-up":[3,0,15,null],"Curl":[2,12,12,10],"Overhead triceps extension":[2,12,12,20]};
+let s={count:0,xp:0,last:{}};
+const REAL="ironquest",TEST="ironquest-test";let KEY=REAL,real;
+try{if(localStorage.getItem("ironquest-mode")==="test")KEY=TEST}catch(e){}
+const load=k=>{const d={count:0,xp:0,last:{},log:[]};try{return Object.assign(d,JSON.parse(localStorage.getItem(k)))}catch(e){return d}};
+s=load(KEY);
+// online backup: newest copy wins; a device's first link merges its workouts in
+let pushT,cloud=null,busy=Promise.resolve(),lastSig=sig();
+function sig(){const m=s.mine||{};return JSON.stringify([s.count,s.xp,s.last,s.log,s.session,m.rigs,m.drones,m.dm,m.relics,m.cores,m.gold])}
+function say(t){$("cloud").textContent=t}
+function persist(){
+  const g=sig();
+  if(g!==lastSig){lastSig=g;if(KEY===REAL){s.updated=Date.now();clearTimeout(pushT);pushT=setTimeout(push,1500)}}
+  localStorage.setItem(KEY,JSON.stringify(s));
+}
+function push(){
+  if(!cloud||KEY!==REAL)return;
+  const d={json:JSON.stringify(s),updated:s.updated||Date.now()};
+  busy=busy.then(()=>cloud.set(d)).then(()=>say("Backed up online."),()=>say("Online backup failed. Saved on this device."));
+}
+function adopt(c){
+  try{localStorage.setItem(REAL,JSON.stringify(c))}catch(e){}
+  if(KEY!==REAL){real=c;return}
+  s=c;lastSig=sig();render();boss();
+}
+async function sync(){
+  try{
+    const db=await window.claude?.use("db"),user=await window.claude?.use("user");
+    if(!db||!user)return say("Online backup isn’t available here. Saved on this device only.");
+    const id=await user.id(),ref=db.doc("data/users/"+id+"/save"),snap=await ref.get();
+    if(!snap.exists&&snap.metadata?.fromCache)return say("Couldn’t reach online backup yet.");
+    cloud=ref;
+    const own=KEY===REAL?s:real||load(REAL);let linked=false;
+    try{linked=localStorage.getItem("ironquest-synced")===id;if(!linked)localStorage.setItem("ironquest-before-sync",JSON.stringify(own))}catch(e){}
+    say("Backed up online.");
+    if(!snap.exists){if(KEY===REAL){s.updated||=Date.now();push()}}
+    else{
+      const d=snap.data(),c=JSON.parse(d.json);
+      if(!linked){
+        const extra=(own.log||[]).filter(x=>!(c.log||[]).some(y=>y.t===x.t));
+        c.log=(c.log||[]).concat(extra).sort((a,b)=>a.t-b.t);c.count+=extra.length;c.xp+=extra.reduce((a,x)=>a+x.sets*10,0);c.last={...own.last,...c.last};
+        if(extra.length)c.updated=Date.now();
+        adopt(c);if(extra.length)push();
+      }else if(d.updated>(own.updated||0))adopt(c);
+      else if((own.updated||0)>d.updated)push();
+    }
+    try{localStorage.setItem("ironquest-synced",id)}catch(e){}
+  }catch(e){say("Online backup failed. Saved on this device.")}
+}
+const $=id=>document.getElementById(id);
+// points: head, shoulder, hip, knee, foot, elbow, hand, then optional back knee and foot
+const poses={
+"Goblet squat":["40,12 40,22 40,44 41,59 40,74 47,33 49,25","45,28 42,37 28,57 49,58 40,74 50,48 53,40"],
+"Floor press":["10,66 20,68 46,70 58,54 68,74 30,73 30,60","10,66 20,68 46,70 58,54 68,74 22,54 24,40"],
+"One-arm row":["62,28 53,33 30,40 36,57 32,74 53,47 53,60","62,28 53,33 30,40 36,57 32,74 40,27 45,40"],
+"Romanian deadlift":["40,12 40,22 40,44 40,59 40,74 42,34 43,46","64,34 55,37 30,43 37,58 40,74 55,49 55,61"],
+"Overhead press":["40,14 40,24 40,46 40,60 40,74 49,32 47,21","36,14 40,24 40,46 40,60 40,74 44,13 45,2"],
+"Curl":["40,12 40,22 40,44 40,59 40,74 41,35 43,47","40,12 40,22 40,44 40,59 40,74 41,35 50,26"],
+"Reverse lunge":["40,12 40,22 40,44 40,59 40,74 42,34 43,46 40,59 40,74","42,24 42,34 40,54 55,56 55,74 44,46 45,58 30,70 16,72"],
+"Push-up":["66,42 58,47 37,56 24,63 12,72 58,60 58,73","66,60 58,63 37,66 24,69 12,73 46,62 58,73"],
+"Bent-over row":["62,28 54,33 32,42 39,58 36,74 54,46 54,59","62,28 54,33 32,42 39,58 36,74 40,29 45,42"],
+"Plank":["66,52 58,57 37,62 24,67 12,73 58,73 70,73","66,51 58,56 37,61 24,67 12,73 58,73 70,73"],
+"Overhead triceps extension":["44,14 40,24 40,46 40,60 40,74 37,10 28,20","44,14 40,24 40,46 40,60 40,74 37,10 39,1"]};
+function figure(n){
+  const [a,b]=poses[n].map(p=>p.split(" "));
+  const d=p=>`M${p[1]}L${p[2]} ${p[3]} ${p[4]}M${p[1]}L${p[5]} ${p[6]}`+(p[7]?`M${p[2]}L${p[7]} ${p[8]}`:"");
+  const an=(at,x,y)=>`<animate attributeName="${at}" values="${x};${y};${x}" dur="2.4s" repeatCount="indefinite"/>`;
+  const dot=(i,r,extra)=>{const [x,y]=a[i].split(","),[u,v]=b[i].split(",");return `<circle cx="${x}" cy="${y}" r="${r}" ${extra}>${an("cx",x,u)}${an("cy",y,v)}</circle>`};
+  return `<svg viewBox="0 -6 80 86" role="img" aria-label="${n} demonstration"><path d="M4 76H76" style="stroke:var(--line)"/><path d="${d(a)}">${an("d",d(a),d(b))}</path>${dot(0,6,"")}${spec[n][3]===null?"":dot(6,4,'style="fill:var(--gold);stroke:var(--gold)"')}</svg>`;
+}
+let day,end=0,tick;
+function show(d){
+  day=d;
+  $("name").textContent=d===(s.count%2?"B":"A")?NAMES[d]+" is next in your rotation.":"You picked "+NAMES[d]+".";
+  document.querySelectorAll("#pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===d));
+  document.querySelectorAll(".quest").forEach(q=>q.classList.toggle("hide",q.dataset.day!==d));
+  boss();
+}
+const big=v=>new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1}).format(Math.floor(v));
+const GOALS=[5e4,5e5,5e6,5e7];
+// name, base cost, set-ore bonus per unit
+const RIGS=[["Pickaxe Bot",500,.05],["Drill Rig",5000,.3],["Laser Array",8e4,1.5],["Ore Refinery",15e5,8],["Singularity Tap",3e7,45]];
+const price=i=>Math.round(RIGS[i][1]*1.15**M().rigs[i]);
+const power=i=>M().rigs[i]*RIGS[i][2]*2**[10,25,50].filter(x=>M().rigs[i]>=x).length;
+const rigMult=()=>RIGS.reduce((a,r,i)=>a+power(i),1);
+const momentum=()=>1+.1*Math.min(3,(s.log||[]).filter(x=>Date.now()-x.t<8*864e5).length);
+const dmGain=()=>Math.floor(Math.sqrt(Math.max(0,M().run)/5e4));
+function upgrade(){
+  const m=M();m.cores??=0;m.gold??=0;m.relics??={};m.pity??=0;
+  if(m.rigs)return;
+  for(let k=0;k<m.drill-1;k++)m.ore+=Math.round(4000*1.35**k);
+  Object.assign(m,{rigs:[0,0,0,0,0],dm:0,run:m.total,drill:1});
+}
+const M=()=>{if(!s.mine||s.mine.v!==2){const log=s.log||[],old=log.reduce((a,x)=>a+x.vol,0),l=log[log.length-1];s.mine={v:2,ore:old,total:old,drill:1,drones:0,ref:(l&&l.vol)||5000,t:Date.now()}}return s.mine};
+const save=()=>{try{persist()}catch(e){}};
+const cost=()=>Math.round(Math.max(5000,M().ref)*2**M().drones);
+// drones run until 3 days after the latest finished workout
+const fuel=()=>Math.max(0,...(s.log||[]).map(x=>x.t))+2592e5;
+function collect(){
+  upgrade();
+  const m=M(),now=Date.now(),got=m.drones*.02*m.ref*Math.max(0,Math.min(now,fuel())-m.t)/864e5;
+  m.ore+=got;m.total+=got;m.run+=got;m.t=now;save();boss();
+}
+function boss(){
+  upgrade();
+  const m=M(),i=GOALS.findIndex(g=>m.total<g),g=GOALS[i<0?3:i],left=fuel()-Date.now(),ore=big(Math.max(0,m.ore));
+  $("ore").textContent=ore;$("hore").textContent=ore;
+  $("rock").textContent="Asteroid "+(i<0?5:i+1);
+  $("mined").textContent=big(m.total)+" / "+big(g);
+  $("hp").style.width=Math.min(100,m.total/g*100)+"%";
+  $("rate").textContent=!m.drones?"No drones":left>0?"+"+big(m.drones*.02*m.ref)+" a day":"No fuel";
+  $("fuelleft").textContent=!m.drones?"buy one below":left>0?"drones · "+Math.ceil(left/36e5)+"h left":"finish a workout";
+  shop();
+  vault();
+  home();
+}
+function shop(){
+  const m=M();
+  $("mult").textContent="+"+big((rigMult()*momentum()*(1+.1*m.dm)*relic()-1)*100)+"%";
+  const row=(b,icon,name,sub,cash,maxed)=>{
+    b.innerHTML=`<i>${icon}</i><span>${name}<small class="d">${sub}</small></span><b class="${maxed?"":"cash"}">${maxed?"Max":big(cash)}</b>`;
+    b.disabled=maxed||m.ore<cash;
+    b.style.setProperty("--have",(maxed?0:Math.min(100,Math.max(0,m.ore)/cash*100))+"%");
+  };
+  RIGS.forEach((r,i)=>{
+    const b=$("rig"+i),n=m.rigs[i],goal=[10,25,50].find(x=>x>n);
+    b.hidden=i>0&&!n&&!m.rigs[i-1];
+    row(b,["⛏️","🛠️","🔫","🏭","🕳️"][i],r[0]+(n?" ×"+n:""),"+"+Math.round(r[2]*2**[10,25,50].filter(x=>n>=x).length*100)+"% per set"+(n&&goal?" · doubles at "+goal:""),price(i));
+  });
+  row($("drone"),"🤖","Drone"+(m.drones?" ×"+m.drones:""),"Mines between workouts",cost(),m.drones>=5);
+  const d=dmGain();
+  $("warp").hidden=d<2;$("warp").disabled=d<2;
+  $("warp").textContent="Warp jump: +"+d+" dark matter";
+}
+function mine(b,input,done){
+  const m=M(),q=b.closest(".quest"),n=q.dataset.n,sel=q.querySelector("select");
+  if(!done){const v=+b.dataset.ore||0;m.ore-=v;m.total-=v;m.run-=v;b.dataset.ore=0;save();return}
+  const today=new Date().toDateString(),rested=KEY===REAL&&(s.log||[]).some(x=>new Date(x.t).toDateString()===today);
+  let v=+b.dataset.award,tag="";
+  if(b.dataset.award===undefined){
+    const top=n==="Push-up"?30:spec[n][2],w=sel?+sel.value:0,reps=Math.min(+input.value,top);
+    const rate=n==="Plank"?5:sel?Math.max(5,w):20;
+    const l=s.last[n],idx=[...q.querySelectorAll("button")].indexOf(b);
+    const pr=l&&(w>l.w||(w===l.w&&reps>l.r[idx])),vein=Math.random()<.1;
+    const combo=1+.1*(document.querySelectorAll(".quest:not(.hide) button[aria-pressed=true]").length-1);
+    v=rested?0:Math.round(reps*rate*combo*rigMult()*momentum()*(1+.1*m.dm)*relic()*(pr?2:1)*(vein?3:1));
+    tag=(pr?"PR ×2 ":"")+(vein?"RICH VEIN ×3 ":"");
+    b.dataset.award=v;if(v>0)m.cores++;
+  }
+  b.dataset.ore=v;m.ore+=v;m.total+=v;m.run+=v;save();
+  laser=1;burst(220,100,tag?80:30);pop(tag+"+"+big(v),220,55);
+  const el=$("blast");el.textContent=rested?"Already paid today":tag+"+"+big(v);
+  el.style.fontSize=tag||rested?"2rem":"";
+  el.classList.remove("go");void el.offsetWidth;el.classList.add("go");
+}
+function buy(i){
+  collect();const m=M();
+  if(i<0){const c=cost();if(m.drones>=5||m.ore<c)return;m.ore-=c;m.drones++}
+  else{const c=price(i);if(m.ore<c)return;m.ore-=c;m.rigs[i]++}
+  save();boss();
+}
+$("drone").onclick=()=>buy(-1);
+RIGS.forEach((r,i)=>{const b=document.createElement("button");b.id="rig"+i;b.onclick=()=>buy(i);$("shop").append(b)});
+let armedWarp=0;
+$("warp").onclick=()=>{
+  if(Date.now()>armedWarp){armedWarp=Date.now()+4000;$("warp").textContent="Tap again: resets ore and rigs";return}
+  const m=M();m.dm+=dmGain();m.ore=0;m.run=0;m.rigs=[0,0,0,0,0];armedWarp=0;save();boss();
+};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)collect()});
+setInterval(collect,5000);
+function chart(){
+  const p=(s.log||[]).filter(x=>x.bw);
+  if(!p.length){$("chart").innerHTML="<p>Log your weight after a workout to start the graph.</p>";return}
+  const w=p.map(x=>x.bw),lo=Math.min(...w)-2,hi=Math.max(...w)+2,a=p[0],z=p[p.length-1],day=t=>new Date(t).toLocaleDateString();
+  const X=t=>z.t===a.t?180:44+(t-a.t)/(z.t-a.t)*266,Y=v=>10+(hi-v)/(hi-lo)*110,diff=Math.round((z.bw-a.bw)*10)/10;
+  $("chart").innerHTML=`<svg viewBox="0 0 320 150" role="img" aria-label="Body weight over time" style="width:100%;fill:var(--dim);font-size:11px">${[hi,(hi+lo)/2,lo].map(v=>`<path d="M40 ${Y(v)}H314" style="stroke:var(--line)"/><text x="2" y="${Y(v)+4}">${Math.round(v)}</text>`).join("")}<polyline points="${p.map(x=>X(x.t)+","+Y(x.bw)).join(" ")}" style="fill:none;stroke:var(--hp);stroke-width:2.5"/>${p.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.bw)}" r="3.5" style="fill:var(--gold)"/>`).join("")}<text x="40" y="142">${day(a.t)}</text><text x="314" y="142" text-anchor="end">${p.length>1?day(z.t):""}</text></svg><p>Latest: ${z.bw} lb${p.length>1?" ("+(diff>0?"+":"")+diff+" lb since "+day(a.t)+")":""}</p><button id="bwdel">Remove latest weigh-in</button>`;
+}
+function extras(){
+  chart();
+  const log=s.log||[],total=k=>log.reduce((a,x)=>a+x[k],0);
+  $("badges").innerHTML=[["First blood","1 workout",s.count>=1],["Full week","3 workouts",s.count>=3],["Iron habit","12 workouts",s.count>=12],["Centurion","100 sets",total("sets")>=100],["Mountain mover","50,000 lb moved",total("vol")>=50000]]
+    .map(([n,how,won])=>`<span class="badge${won?" won":""}">${won?"★ ":""}${n}: ${how}</span>`).join("");
+  const recent=log,max=Math.max(1,...recent.map(x=>x.vol));
+  $("log").innerHTML=recent.length?recent.slice().reverse().map(x=>`<details><summary>${new Date(x.t).toLocaleDateString()}, ${NAMES[x.d]||x.d}: ${x.sets} sets, ${x.vol.toLocaleString()} lb moved</summary>${(x.ex||[]).map(([n,w,r])=>`<p>${n}${w?", "+w+" lb":""}: ${r.join(", ")}</p>`).join("")||"<p>No exercise details saved for this one.</p>"}<button data-del="${x.t}">Delete this workout</button></details><i style="width:${x.vol/max*100}%"></i>`).join(""):"<p>Finish a workout to start your log.</p>";
+}
+let ac;
+function alarm(){
+  const el=$("timer");el.classList.remove("ring");void el.offsetWidth;el.classList.add("ring");
+  try{[0,.25,.5].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+d;o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+.15)})}catch(e){}
+}
+function progress(){
+  document.querySelectorAll(".quest").forEach(q=>{
+    const all=q.querySelectorAll("button").length,done=q.querySelectorAll("button[aria-pressed=true]").length;
+    q.classList.toggle("full",done===all);q.querySelector("h2 span").textContent=done===all?"✓":done+" / "+all;
+  });
+}
+function openOnly(day,card){document.querySelectorAll(`.quest[data-day="${day}"]`).forEach(q=>q.classList.toggle("shut",q!==card))}
+function keep(b){
+  const q=b.closest(".quest"),i=[...q.querySelectorAll("button")].indexOf(b),sel=q.querySelector("select");
+  if(!s.session||Date.now()-s.session.t>=432e5)s.session={t:Date.now(),marks:{}};
+  s.session.marks[q.dataset.day+"|"+q.dataset.n+"|"+i]={v:b.previousElementSibling.value,on:b.getAttribute("aria-pressed")==="true",ore:b.dataset.ore,award:b.dataset.award,w:sel?sel.value:undefined};
+  save();
+}
+function restore(){
+  if(!s.session||Date.now()-s.session.t>=432e5)return;
+  let day;
+  Object.entries(s.session.marks).forEach(([key,m])=>{
+    const [d,n,i]=key.split("|"),q=document.querySelector(`.quest[data-day="${d}"][data-n="${n}"]`);if(!q)return;
+    const b=q.querySelectorAll("button")[i],sel=q.querySelector("select");day=d;
+    b.previousElementSibling.value=m.v;b.setAttribute("aria-pressed",m.on);
+    if(m.award!==undefined){b.dataset.award=m.award;b.dataset.ore=m.ore}
+    if(sel&&m.w!==undefined)sel.value=m.w;
+  });
+  if(day)show(day);
+}
+function tidy(){
+  document.querySelectorAll(".quest").forEach(q=>{
+    const n=q.dataset.n,l=s.last[n];
+    q.querySelectorAll("input").forEach((x,i)=>x.value=(l&&l.r[i])||spec[n][1]||8);
+    const h=q.querySelector("h2");h.tabIndex=0;h.append(document.createElement("span"));
+  });
+  restore();
+  progress();
+  ["A","B"].forEach(d=>openOnly(d,document.querySelector(`.quest[data-day="${d}"]:not(.full)`)));
+}
+// on main, not #list, so it runs after the Done handler has toggled the button
+document.querySelector("main").addEventListener("click",e=>{
+  const q=e.target.closest(".quest");if(!q)return;
+  if(e.target.closest("h2")){openOnly(q.dataset.day,q.classList.contains("shut")?q:null);return}
+  if(!e.target.closest("button"))return;
+  keep(e.target.closest("button"));
+  progress();
+  if(q.classList.contains("full"))setTimeout(()=>{
+    const next=document.querySelector(`.quest[data-day="${q.dataset.day}"]:not(.full)`);
+    openOnly(q.dataset.day,next);if(next)next.scrollIntoView({block:"nearest"});
+  },600);
+});
+$("list").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="H2")e.target.click()};
+function home(){
+  if(!$("t-Workout"))return;
+  const set=(n,t)=>$("t-"+n).textContent=t,going=s.session&&Date.now()-s.session.t<432e5&&Object.values(s.session.marks).some(m=>m.on);
+  set("Workout",going?"Workout in progress. Tap to resume.":"Next up: "+NAMES[s.count%2?"B":"A"]);
+  set("Mine",big(Math.max(0,M().ore))+" ore");
+  set("Vault",RELICS.filter(r=>M().relics[r[1]]).length+" of "+RELICS.length+" relics found");
+  set("Stats","Workouts logged: "+(s.log||[]).length);
+  set("Manage","Backup, test mode, settings");
+}
+function rest(t){
+  clearInterval(tick);
+  if(!t){$("clock").textContent="Rest";$("rfill").style.width="0";return}
+  end=Date.now()+t*1000;
+  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  const run=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+    $("rfill").style.width=left/t*100+"%";
+    $("clock").textContent=left?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"Go!";
+    if(!left){clearInterval(tick);buzz([400,150,400]);alarm();setTimeout(()=>{if($("clock").textContent==="Go!")rest(0)},5000)}};
+  run();tick=setInterval(run,250);
+}
+let armed;
+$("clear").onclick=()=>{
+  const b=$("clear");
+  if(!armed){b.textContent="Tap again to erase everything";armed=setTimeout(()=>{armed=0;b.textContent="Reset all progress"},4000);return}
+  clearTimeout(armed);armed=0;s={count:0,xp:0,last:{},log:[]};
+  try{persist();b.textContent="Reset all progress"}catch(e){b.textContent="Cleared for now, but couldn’t save"}
+  render();
+  $("msg").textContent="";
+};
+$("pick").onclick=e=>{if(e.target.dataset.d)show(e.target.dataset.d)};
+$("timer").onclick=e=>{if(e.target.dataset.t)rest(+e.target.dataset.t)};
+function render(){
+  $("level").textContent="Level "+(Math.floor(s.xp/300)+1)+", "+s.xp%300+" / 300 XP. Workouts done: "+s.count;
+  $("xp").style.width=(s.xp%300)/3+"%";
+  $("list").innerHTML=Object.entries(plans).flatMap(([d,names])=>names.map(n=>{
+    const [sets,lo,hi,start]=spec[n],unit=n==="Plank"?"seconds":"reps";
+    const l=s.last[n]||{w:start,r:[]};
+    const up=l.r.length>=sets&&l.r.every(r=>r>=hi);
+    const goal=sets+" × "+(n==="Push-up"?"as many as you can":(lo===hi?lo:lo+"–"+hi)+" "+unit)+(n==="Reverse lunge"||n==="One-arm row"?" each side":"");
+    const w=start===null?"":`<label>lb <select>${[0,5,10,15,20,25,30,35,40,45,50,55,60].map(v=>`<option ${v===l.w?"selected":""}>${v}</option>`).join("")}</select></label>`;
+    const hint=goal+". "+(up?(start===null?"Top target hit. Keep building.":"Top target hit. Go heavier or slow the lowering."):l.r.length?"Last time: "+l.r.join(", "):"New quest");
+    return `<section class="quest" data-day="${d}" data-n="${n}">${figure(n)}<h2>${n}</h2><p>${hint}</p><div class="row load">${w}</div>`+
+    Array.from({length:sets},(_,k)=>k+1).map(i=>`<div class="row"><span>Set ${i}</span><input type="number" inputmode="numeric" min="0" placeholder="${unit==="reps"?"reps":"sec"}" aria-label="${n} set ${i} ${unit}"><button aria-pressed="false">Done</button></div>`).join("")+`</section>`;
+  })).join("");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll(".quest svg").forEach(v=>v.pauseAnimations());
+  show(s.count%2?"B":"A");
+  extras();
+  tidy();
+}
+$("list").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const input=b.previousElementSibling;
+  if(!(+input.value>0)){$("msg").textContent="";input.placeholder="reps?";input.focus();return}
+  const done=b.getAttribute("aria-pressed")!=="true";
+  b.setAttribute("aria-pressed",done);
+  if(done)collect();
+  mine(b,input,done);boss();
+  if(done)rest(60);
+};
+$("finish").onclick=()=>{
+  let sets=0,vol=0;const ex=[];
+  document.querySelectorAll(".quest:not(.hide)").forEach(q=>{
+    const r=[...q.querySelectorAll("button[aria-pressed=true]")].map(b=>+b.previousElementSibling.value);
+    const sel=q.querySelector("select");
+    if(r.length){s.last[q.dataset.n]={w:sel?+sel.value:0,r};sets+=r.length;ex.push([q.dataset.n,sel?+sel.value:0,r]);vol+=(sel?+sel.value:0)*r.reduce((a,x)=>a+x,0)}
+  });
+  if(!sets){$("msg").textContent="Tick at least one set as done first.";return}
+  delete s.session;s.count++;s.xp+=sets*10;
+  const prev=M().ref;M().ref=[...document.querySelectorAll(".quest:not(.hide) button[aria-pressed=true]")].reduce((a,x)=>a+(+x.dataset.ore||0),0)||prev;
+  if([...document.querySelectorAll(".quest:not(.hide) button[aria-pressed=true]")].some(x=>+x.dataset.ore>0))M().gold++;
+  s.log=(s.log||[]).concat({t:Date.now(),d:day,sets,vol,ex});
+  let saved=true;
+  try{persist()}catch(e){saved=false}
+  render();
+  $("weigh").hidden=false;$("bw").value="";
+  $("msg").textContent="Quest complete: +"+sets*10+" XP."+(saved?"":" Couldn’t save on this device.");
+  scrollTo(0,0);
+};
+const cv=$("game"),c=cv.getContext("2d");
+const TIERS=[["Common","#c7c9e8",.01],["Rare","#5eead4",.03],["Epic","#c084fc",.08],["Legendary","#ffd166",.25]];
+const RELICS=[["🪨","Moon Pebble",0],["🔩","Lost Bolt",0],["🧊","Comet Ice",0],["🦴","Space Fossil",0],["📼","Old Tape",0],["🧲","Star Magnet",0],["🛰️","Tiny Satellite",1],["💎","Void Gem",1],["🧪","Nebula Vial",1],["🗿","Drift Idol",1],["🧭","Star Compass",1],["👽","Stowaway",2],["🔮","Time Orb",2],["🛸","Scout Saucer",2],["🐉","Comet Dragon",3],["👑","Asteroid Crown",3]];
+const STEPS=[1,4,12,30],stars=k=>STEPS.filter(x=>(k||0)>=x).length,BUILD=[.35,.8,1.6,2.6];
+const relic=()=>1+RELICS.reduce((a,r)=>a+stars(M().relics[r[1]])*TIERS[r[2]][2],0);
+let bits=[],pops=[],laser=0,off=null,last=0,strikes=0,hits=0,zone=.5,golden=false,found=null,shown=0;
+let vibeOn=true;
+try{vibeOn=localStorage.getItem("ironquest-vibe")!=="off"}catch(e){}
+const buzz=p=>{try{vibeOn&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function burst(x,y,n,col="#ffd166",sp=1){for(let i=0;i<n;i++){const a=Math.random()*7,v=(40+Math.random()*150)*sp;bits.push({x,y,col,u:Math.cos(a)*v,v:Math.sin(a)*v,life:1})}}
+function pop(t,x,y){pops.push({t,x,y,life:1})}
+function circle(x,y,r,f){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function text(t,y,size,f){c.font="700 "+size+"px Outfit, sans-serif";c.textAlign="center";c.fillStyle=f;c.fillText(t,220,y)}
+const marker=()=>Math.abs((performance.now()/1000*(.8+strikes*.25))%2-1);
+function vault(){
+  const m=M();
+  $("relicinfo").textContent=RELICS.filter(r=>m.relics[r[1]]).length+" / "+RELICS.length+" found. Set ore ×"+relic().toFixed(2);
+  $("vault").innerHTML=RELICS.map(([e,n,t])=>{const k=m.relics[n];return `<div data-n="${n}" role="button" tabindex="0" style="border-color:${k?TIERS[t][1]:"var(--line)"}" title="${k?n:"Unknown "+TIERS[t][0]}"><b>${k?e:"?"}</b>${k?n:TIERS[t][0]}${k?"<br>"+"★".repeat(stars(k))+(STEPS[stars(k)]?" "+k+"/"+STEPS[stars(k)]:""):""}</div>`}).join("");
+}
+function open_(){
+  const m=M(),x=Math.random(),leg=golden?.03:.003+.002*hits,epic=golden?.14+.02*hits:.03+.01*hits,rare=golden?1:.15+.03*hits;
+  let t=x<leg?3:x<leg+epic?2:x<leg+epic+rare?1:0;
+  if(m.pity>=40)t=Math.max(t,2);
+  m.pity=t>1?0:m.pity+1;
+  const pool=RELICS.filter(r=>r[2]===t),r=pool[Math.floor(Math.random()*pool.length)],had=m.relics[r[1]]||0;
+  m.relics[r[1]]=had+1;
+  const pct=Math.round(TIERS[t][2]*100),lv=stars(had+1);
+  let note="NEW! +"+pct+"% set ore forever";
+  if(had){const v=Math.round(m.ref/200*[1,3,8,25][t]);m.ore+=v;m.total+=v;m.run+=v;note=lv>stars(had)?"★"+lv+" LEVEL UP! +"+pct+"% more":STEPS[lv]?(STEPS[lv]-had-1)+" more to ★"+(lv+1)+" · +"+big(v)+" ore":"Maxed: +"+big(v)+" ore"}
+  if(golden)m.gold--;else m.cores--;
+  found={r,t,note,boomed:false};buzz([[30],[30,90,30],[30,200,30,160,30,120,35,90,40],[30,220,30,190,30,160,35,130,35,100,40,80,40,60,45]][t]);shown=performance.now();strikes=hits=0;save();
+}
+cv.onpointerdown=()=>{
+  const m=M();
+  if(found){if(performance.now()-shown>(BUILD[found.t]+.9)*1000){found=null;buzz(25)}return}
+  if(!m.cores&&!m.gold)return;
+  if(!strikes)golden=m.gold>0;
+  const good=Math.abs(marker()-zone)<.1;
+  if(good)hits++;
+  strikes++;buzz(good?45:25);burst(220,85,good?30:8);pop(good?"PERFECT":"crack",220,40);
+  zone=.15+Math.random()*.7;
+  if(strikes===3)open_();
+};
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const m=M(),resting=$("clock").textContent.includes(":");
+  $("timer").classList.toggle("on",resting);
+  $("timer").classList.toggle("go",$("clock").textContent==="Go!");
+  $("arena").hidden=off??!(resting||m.gold||strikes||found);
+  const label=$("arena").hidden?"Show game":"Hide game";
+  if($("toggle").textContent!==label)$("toggle").textContent=label;
+  if($("arena").hidden)return;
+  const t=now/1000,gold=strikes?golden:m.gold>0,ready=m.cores||m.gold;
+  c.clearRect(0,0,440,200);
+  for(let i=0;i<50;i++)circle((i*97+t*(4+i%3*5))%440,i*53%200,i%3?1:1.6,"#8f93c9");
+  if(found){
+    const col=TIERS[found.t][1],age=Math.max(0,(now-shown)/1000);
+    const B=BUILD[found.t];
+    if(age<B){
+      const k=age/B,j=calm?0:k*k*12,x=220+(Math.random()-.5)*j,y=85+(Math.random()-.5)*j,hot=k>.6?col:"#fff";
+      const glow=c.createRadialGradient(x,y,5,x,y,60+k*90);glow.addColorStop(0,hot);glow.addColorStop(1,"transparent");
+      c.globalAlpha=.2+k*.6;circle(x,y,60+k*90,glow);c.globalAlpha=1;
+      for(let i=0;i<24;i++){const a=i*2.4,d=180*(1-(t*(.6+k*2)+i/24)%1);circle(x+Math.cos(a)*d,y+Math.sin(a)*d,1+k*2,hot)}
+      circle(x,y,40+k*14+Math.sin(age*age*14)*4,golden?"#c8922a":"#5b5f97");
+      c.strokeStyle=hot;c.lineWidth=1+k*5;for(let i=0;i<9;i++){c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(i*2.3)*k*58,y+Math.sin(i*2.3)*k*58);c.stroke()}
+    }else{
+      const e=age-B;
+      if(!found.boomed){found.boomed=true;burst(220,85,[20,50,130,280][found.t],col,1+found.t*.5);if(found.t>1){burst(220,85,60,"#fff",1.6);buzz([60,60,60,60,80])}boss()}
+      c.save();if(!calm&&found.t>1&&e<.5)c.translate((Math.random()-.5)*(.5-e)*40,(Math.random()-.5)*(.5-e)*40);
+      c.globalAlpha=.3;for(let i=0;i<12;i++){const a=t+i*.524;c.fillStyle=col;c.beginPath();c.moveTo(220,75);c.arc(220,75,260,a,a+.2);c.fill()}
+      for(let i=0;i<found.t;i++){const q=e*1.6-i*.18;if(q>0&&q<1){c.globalAlpha=1-q;c.strokeStyle=col;c.lineWidth=10*(1-q)+1;c.beginPath();c.arc(220,85,q*260,0,7);c.stroke()}}
+      c.globalAlpha=1;
+      const z=Math.min(1,e*3);
+      text(found.r[0],100,Math.round(70*z+Math.sin(z*3.14)*45)+1,"#fff");
+      if(e>.4)text(TIERS[found.t][0]+" · "+found.r[1],145,24,col);
+      if(e>.7)text(found.note,175,18,"#fff");
+      if(!calm&&found.t>1&&e<.3){c.globalAlpha=1-e/.3;c.fillStyle="#fff";c.fillRect(-20,-20,480,240);c.globalAlpha=1}
+      c.restore();
+    }
+  }else if(ready){
+    const rad=52-strikes*4+Math.sin(t*4)*3;
+    c.fillStyle=gold?"#c8922a":"#5b5f97";c.beginPath();
+    for(let i=0;i<9;i++){const a=i*.698+t/3;c.lineTo(220+Math.cos(a)*rad,85+Math.sin(a)*rad)}c.fill();
+    c.strokeStyle="#fff";c.lineWidth=2;for(let i=0;i<strikes*3;i++){c.beginPath();c.moveTo(220,85);c.lineTo(220+Math.cos(i*2.3)*rad*.6,85+Math.sin(i*2.3)*rad);c.stroke()}
+    c.fillStyle="#2e3050";c.fillRect(40,165,360,18);
+    c.fillStyle="#5eead4";c.fillRect(40+(zone-.1)*360,165,72,18);
+    c.fillStyle="#fff";c.fillRect(37+marker()*360,158,6,32);
+  }else text("Finish a set to earn a core",105,22,"#9c9dbd");
+  bits=bits.filter(b=>(b.life-=dt)>0);bits.forEach(b=>{b.x+=b.u*dt;b.y+=b.v*dt;circle(b.x,b.y,3*b.life,b.col)});
+  pops=pops.filter(q=>(q.life-=dt)>0);pops.forEach(q=>text(q.t,q.y-(1-q.life)*20,22,`rgba(255,255,255,${q.life})`));
+  const info="Cores: "+m.cores+(m.gold?" · Golden: "+m.gold:"")+". Tap 3 times in the green for better loot.";
+  if($("bonus").textContent!==info)$("bonus").textContent=info;
+}
+$("toggle").onclick=()=>{off=!$("arena").hidden};
+function mode(){
+  const on=KEY===TEST;$("banner").hidden=$("give").hidden=!on;
+  $("test").textContent=on?"Exit test mode":"Start test mode";
+}
+function refresh(){save();found=null;strikes=hits=0;render();boss();mode()}
+function sure(b,fn){
+  if(!b.dataset.armed){const old=b.textContent;b.dataset.armed=old;b.textContent="Tap again to confirm";
+    setTimeout(()=>{if(b.dataset.armed){b.textContent=old;delete b.dataset.armed}},3000);return}
+  b.textContent=b.dataset.armed;delete b.dataset.armed;fn();
+}
+$("test").onclick=()=>{
+  if(KEY===REAL){save();real=s;s=JSON.parse(JSON.stringify(s));KEY=TEST}
+  else{KEY=REAL;s=real||load(REAL)}
+  try{localStorage.setItem("ironquest-mode",KEY===TEST?"test":"")}catch(e){}
+  lastSig=sig();refresh();
+};
+$("give").onclick=()=>{if(KEY!==TEST)return;const m=M();m.cores+=5;m.gold++;m.ore+=1e5;m.total+=1e5;m.run+=1e5;save();boss()};
+$("greset").onclick=()=>sure($("greset"),()=>{s.mine={v:2,ore:0,total:0,drill:1,drones:0,ref:5000,t:Date.now()};delete s.session;refresh()});
+$("log").onclick=e=>{
+  const b=e.target.closest("[data-del]");if(!b)return;
+  sure(b,()=>{
+    const x=s.log.find(v=>v.t==b.dataset.del);if(!x)return;
+    s.log=s.log.filter(v=>v!==x);s.count=Math.max(0,s.count-1);s.xp=Math.max(0,s.xp-x.sets*10);
+    (x.ex||[]).forEach(([n])=>{delete s.last[n];s.log.forEach(v=>(v.ex||[]).forEach(([k,w,r])=>{if(k===n)s.last[n]={w,r}}))});
+    refresh();
+  });
+};
+const vibeLabel=()=>$("vibtoggle").textContent="Vibration: "+(vibeOn?"On":"Off");
+$("vibtoggle").onclick=()=>{
+  vibeOn=!vibeOn;
+  try{localStorage.setItem("ironquest-vibe",vibeOn?"on":"off")}catch(e){}
+  vibeLabel();buzz(30);
+};
+vibeLabel();
+$("bwskip").onclick=()=>{$("weigh").hidden=true};
+$("bwsave").onclick=()=>{
+  const lb=+$("bw").value,x=(s.log||[]).slice(-1)[0];
+  if(!x||!(lb>=50&&lb<=600)){$("bw").value="";$("bw").placeholder="50–600";$("bw").focus();return}
+  x.bw=lb;save();chart();$("weigh").hidden=true;
+};
+$("chart").onclick=e=>{
+  const b=e.target.closest("#bwdel");if(!b)return;
+  sure(b,()=>{const x=(s.log||[]).filter(v=>v.bw).pop();if(x){delete x.bw;save();chart()}});
+};
+$("vib").onclick=()=>{$("vibmsg").textContent=navigator.vibrate&&navigator.vibrate(500)?"Your browser accepted a half-second buzz. Did you feel it?":"Your browser blocked or doesn’t support vibration here."};
+render();
+mode();
+collect();
+let view="Workout";
+const main=document.querySelector("main"),views={};
+document.body.append($("blast"));
+let cur="Workout";
+[["Home","🏠"],["Workout","🏋️"],["Mine","⛏️"],["Vault","💎"],["Stats","🏆"],["Manage","⚙️"]].forEach(([n,icon])=>{
+  views[n]=document.createElement("div");
+  const b=document.createElement("button");b.textContent=icon+" "+n;b.onclick=()=>go(n);$("menu").append(b);
+});
+[...main.children].forEach(el=>{
+  if(el.id==="banner")return;
+  const t=el.tagName==="H2"?el.textContent:"";
+  if(t==="Relic vault")cur="Vault";if(t==="Trophies")cur="Stats";if(t==="Manage")cur="Manage";
+  views[el.id==="boss"?"Mine":cur].append(el);
+});
+Object.values(views).forEach(v=>main.append(v));
+function menu(open){$("menu").hidden=!open;$("burger").setAttribute("aria-expanded",open)}
+function go(n){
+  view=n;$("timer").classList.toggle("away",n!=="Workout");$("title").textContent=n==="Home"?"Menu":n;menu(false);
+  $("gohome").hidden=n==="Home";if(n==="Home")home();
+  [...$("menu").children].forEach((b,i)=>b.setAttribute("aria-current",Object.keys(views)[i]===n));
+  for(const k in views)views[k].hidden=k!==n;
+  scrollTo(0,0);
+}
+document.addEventListener("click",e=>{if(!e.target.closest("header"))menu(false)});
+$("burger").onclick=()=>menu($("menu").hidden);
+$("hore").onclick=()=>go("Mine");
+const info=document.createElement("p");info.textContent="Tap a relic to see its boost.";info.style.color="var(--gold)";$("vault").before(info);
+$("vault").onclick=e=>{
+  const d=e.target.closest("[data-n]");if(!d)return;
+  const [icon,n,t]=RELICS.find(r=>r[1]===d.dataset.n),have=M().relics[n],pct=Math.round(TIERS[t][2]*100);
+  info.textContent=have?icon+" "+n+" ("+TIERS[t][0]+"): +"+pct*stars(have)+"% set ore at ★"+stars(have):"Unknown "+TIERS[t][0]+" relic: +"+pct+"% set ore when found";
+};
+$("vault").onkeydown=e=>{if(e.key==="Enter")e.target.click()};
+[["Workout","🏋️"],["Mine","⛏️"],["Vault","💎"],["Stats","🏆"],["Manage","⚙️"]].forEach(([n,icon])=>{
+  const b=document.createElement("button");b.className="tile";b.innerHTML=`<i>${icon}</i><span>${n}<small id="t-${n}"></small></span>`;b.onclick=()=>go(n);views.Home.append(b);
+});
+$("gohome").onclick=()=>go("Home");
+// keep page content clear of the fixed bar as its height changes
+new ResizeObserver(()=>{document.body.style.paddingBottom=$("timer").offsetHeight+"px"}).observe($("timer"));
+$("back").onclick=()=>{
+  go("Workout");
+  const q=document.querySelector(".quest:not(.hide):not(.shut)");if(q)q.scrollIntoView({block:"center"});
+};
+views.Home.insertAdjacentHTML("afterbegin",`<svg class="logo" viewBox="0 0 320 232" role="img" aria-label="Iron Quest">
+<defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b8"/><stop offset="1" stop-color="#ff9f43"/></linearGradient><radialGradient id="gl"><stop stop-color="#5eead4" stop-opacity=".45"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient></defs>
+<circle cx="160" cy="94" r="110" fill="url(#gl)"/>
+<g class="float">
+<path d="M160 8L236 51V137L160 180L84 137V51Z" fill="#191a30" stroke="url(#lg)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M160 21L225 58V130L160 167L95 130V58Z" fill="none" stroke="#5eead4" stroke-width="1.5" opacity=".6"/>
+<g transform="rotate(-40 160 94)"><rect x="155" y="48" width="10" height="104" rx="5" fill="#b9855a"/><path d="M108 76Q160 22 212 76Q160 52 108 76Z" fill="#5eead4"/></g>
+<g transform="rotate(-40 160 94)" fill="url(#lg)"><rect x="112" y="89" width="96" height="10" fill="#f4f3ff"/><rect x="106" y="70" width="15" height="48" rx="5"/><rect x="93" y="79" width="11" height="30" rx="4"/><rect x="199" y="70" width="15" height="48" rx="5"/><rect x="216" y="79" width="11" height="30" rx="4"/></g>
+</g>
+<path d="M50 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM272 112l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM262 26l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffd166"/>
+<text x="162" y="220" text-anchor="middle" fill="url(#lg)" style="font:700 36px Outfit,system-ui,sans-serif;letter-spacing:5px">IRON QUEST</text>
+</svg>`);
+go("Home");
+requestAnimationFrame(frame);
+sync();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+</script>
+</body>
+</html>
